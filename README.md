@@ -14,6 +14,7 @@ An entirely browser-based planning tool for the transition from flexible investm
 - Interactive, keyboard-accessible portfolio, withdrawal, and scenario charts; detailed annual cash flows.
 - Seeded Monte Carlo in a worker, with spending cuts, withdrawal stops, income interventions, and separate depletion/unfunded-spending outcomes.
 - Named local profiles with automatic saving, responsive layouts, light/dark themes.
+- Ramp Fi: independent income and optional spending ramps with shared shape sliders, draggable yearly points and amount fields. Constant spending remains the default; both curves use today’s dollars and preserve the separate Traditional FI goal.
 
 ## Run and test
 

@@ -20,3 +20,33 @@ test('shape preserves endpoints and orders intermediate income and expense cover
  assert.equal(shapedRampIncomes(10000,10000,50,-1).every(v=>v===10000),true);
  assert.throws(()=>shapedRampIncomes(0,80000,0,0));
 });
+
+test('independent spending ramp combines both timelines and holds endpoints',async()=>{
+ const {rampIncome,rampSpending,rampDuration}=await import('./ramp-fi.js');
+ const s={...rampDefaults,years:2,startIncome:20000,endIncome:100000,spendingRamp:{enabled:true,startIncome:40000,endIncome:80000,years:4}};
+ assert.equal(rampDuration(s),4);close(rampIncome(s,3),100000);close(rampSpending(s,3),70000);close(rampSpending(s,20),80000);
+ close(rampCoverage(s),2/3);
+ const q=projectRamp(p,s,{maxYears:5,stopAtGoal:false});close(q.rows.at(-1).total,1100000);assert.equal(q.target,p.target);
+ assert.deepEqual(rampPeriods(s).at(-1),{action:'contribute',amount:20000,years:null});
+});
+test('spending can decrease or use custom yearly amounts without changing income',async()=>{
+ const {rampSpending,rampIncome}=await import('./ramp-fi.js');
+ const s={...rampDefaults,startIncome:50000,endIncome:50000,years:1,spendingRamp:{enabled:true,startIncome:80000,endIncome:20000,years:3,custom:true,incomes:[80000,80000,20000,20000]}};
+ close(rampCoverage(s),1.5);close(rampSpending(s,1.5),50000);close(rampIncome(s,1.5),50000);
+ close(projectRamp(p,s,{maxYears:3,stopAtGoal:false}).rows.at(-1).total,1000000);
+ assert.throws(()=>rampPeriods({...s,spendingRamp:{...s.spendingRamp,incomes:[1]}}));
+ assert.throws(()=>rampPeriods({...s,spendingRamp:{...s.spendingRamp,years:0}}));
+});
+test('disabled spending ramp preserves existing projections and serialized plans',()=>{
+ const s={...rampDefaults,spendingRamp:{enabled:false,incomes:[-1]}};
+ assert.deepEqual(projectRamp(p,JSON.parse(JSON.stringify(s))),projectRamp(p,rampDefaults));
+});
+test('amount solvers honor spending curve and preserve starting spending',async()=>{
+ const {solveRamp,rampSpending}=await import('./ramp-fi.js');
+ const plan={...p,target:900000};
+ const s={...rampDefaults,mode:'spending',deadline:5,years:2,startIncome:50000,endIncome:80000,spendingRamp:{enabled:true,startIncome:40000,endIncome:60000,years:3,custom:true,incomes:[40000,45000,55000,60000]}};
+ const solved=solveRamp(plan,s);close(rampSpending(solved.settings,0),40000);close(rampSpending(solved.settings,3),solved.amount);
+ assert.ok(solved.projection.rows.at(-1).total>=900000-.1);assert.equal(solved.projection.shortfall,null);
+ assert.equal(s.spendingRamp.endIncome,60000);
+ const income=solveRamp(plan,{...s,mode:'income'});assert.deepEqual(income.settings.spendingRamp,s.spendingRamp);assert.ok(income.projection.rows.at(-1).total>=900000-.1);
+});
