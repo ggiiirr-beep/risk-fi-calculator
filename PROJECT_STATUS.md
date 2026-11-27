@@ -496,3 +496,9 @@ Verification: all 207 tests passed; static web build and Capacitor sync passed; 
 
 - Owner screenshot showed $80,000 in the endpoint field with a stale $80 yearly ramp; owner confirmed refreshing resolves it. The exact earlier event sequence was not reproduced. Current live typing and refreshed local UI both produce $0/$16,000/$32,000/$48,000/$64,000/$80,000 correctly.
 - Updated versioned calculator entry/start/app URLs across generated routes so page loads fetch the corrected release instead of reusing old loader URLs. No further projection or input-handler changes; native build remains 12.
+
+### Build 13 — percentage arrow increments (2026-11-27)
+
+- Percentage number fields use native 0.5 percentage-point steps throughout calculator inputs, shared assumptions, comparisons, and guardrails. Directly typed decimal values remain available.
+- FI rate input's UI minimum is zero to anchor native steps to half points; financial validation continues requiring a positive rate.
+- Browser verified 4 → 4.5 → 4 for FI rate and 2.5 → 3 for inflation; all shared return/rate fields expose step 0.5. Syntax checks, website build and mobile asset sync passed. Script URLs updated for this release.
