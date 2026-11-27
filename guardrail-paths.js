@@ -1,4 +1,5 @@
-import {rampPeriods} from './ramp-fi.js?v=20261102-ramp2';
+import {fiTarget} from './finance.js?v=20261102-ramp2';
+import {rampPeriods,rampRetirementAt,projectRamp} from './ramp-fi.js?v=20261102-ramp2';
 import {periodFlows} from './period-flows.js?v=20261102-ramp2';
 import {projectGap,solveGapAmount} from './gap-fi.js?v=20261102-ramp2';
 import {solveCoast} from './coast-fi.js?v=20261102-ramp2';
@@ -16,7 +17,9 @@ export function guardrailPaths(plan,gapPeriods,gapSettings,coast,ramp){
   const years=coast.mode==='retirement'?solveCoast(plan,coast).value:coast.years;
   paths.coast={label:'Coast Fi',years:Math.max(1,Math.ceil(years)),adjust:true,periods:[...(stop>0?[{action:'contribute',amount:coast.contribution,years:stop}]:[]),{action:'even',amount:0,years:null}]};
  }catch(e){paths.coast={label:'Coast Fi',error:e.message};}
- if(ramp)try{const periods=rampPeriods(ramp),years=projectGap({...plan,cashStrategy:ramp.cashStrategy,adjustWithdrawals:true},periods).reached??plan.years;paths.ramp={label:'Ramp Fi',periods,years:Math.max(1,Math.ceil(years)),adjust:true};}catch(e){paths.ramp={label:'Ramp Fi',error:e.message};}
+ if(ramp)try{let periods=rampPeriods(ramp);const stop=rampRetirementAt(ramp),years=projectRamp(plan,ramp).reached??plan.years;
+ if(stop!==null&&stop<100){let left=stop;const before=[];for(const period of periods){if(left<=0)break;const years=Math.min(left,period.years??left),part={...period,years};if(part.action==='ramp')part.endAmount=period.amount+(period.endAmount-period.amount)*years/period.years;before.push(part);left-=years;}periods=[...before,{action:'withdraw',amount:fiTarget(plan)*plan.fiRate,years:null}];}
+ paths.ramp={label:'Ramp Fi',periods,years:Math.max(1,Math.ceil(years)),adjust:true};}catch(e){paths.ramp={label:'Ramp Fi',error:e.message};}
  return paths;
 }
 /** Prorate phases crossing an annual simulation checkpoint. */

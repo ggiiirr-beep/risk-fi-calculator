@@ -1,5 +1,5 @@
 import {projectGap} from './gap-fi.js?v=20261103-consistency';
-export const rampDefaults={mode:'time',deadline:20,spending:60000,startIncome:0,endIncome:80000,years:5,custom:false,incomes:[],cashStrategy:'first'};
+export const rampDefaults={mode:'time',deadline:20,spending:60000,startIncome:0,endIncome:80000,years:5,custom:false,incomes:[],cashStrategy:'first',retirementMode:'fi',retirementYears:20};
 // Both curves use the same annual endpoints and hold their final amount thereafter.
 function curveValues(s){
  if(![s.startIncome,s.endIncome].every(v=>Number.isFinite(v)&&v>=0)||!Number.isInteger(s.years)||s.years<1||s.years>50)throw Error('Enter nonnegative amounts and a ramp of 1 to 50 whole years.');
@@ -20,7 +20,17 @@ export function rampPeriods(settings){
  const net=netAt(duration);periods.push({action:net>0?'contribute':net<0?'withdraw':'even',amount:Math.abs(net),years:null});return periods;
 }
 export function rampCoverage(settings){const periods=rampPeriods(settings);let start=0;for(const p of periods){if(p.action!=='ramp')break;if(p.amount>=0)return start;if(p.endAmount>=0)return start-p.amount*p.years/(p.endAmount-p.amount);start+=p.years;}return null;}
-export function projectRamp(plan,settings,options={}){return projectGap({...plan,adjustWithdrawals:true,cashStrategy:settings.cashStrategy||'first'},rampPeriods(settings),options);}
+export function rampRetirementAt(settings,fiAt=null){
+ const mode=settings.retirementMode||'fi';
+ if(mode==='never')return null;
+ if(mode==='fi')return fiAt;
+ if(mode!=='date'||!Number.isInteger(settings.retirementYears)||settings.retirementYears<0||settings.retirementYears>100)throw Error('Choose a work-income stop date from 0 to 100 whole years from now.');
+ return settings.retirementYears;
+}
+export function projectRamp(plan,settings,options={}){
+ const retirementAt=rampRetirementAt(settings,options.retirementAt??null);
+ return projectGap({...plan,adjustWithdrawals:true,cashStrategy:settings.cashStrategy||'first'},rampPeriods(settings),{...options,retirementAt});
+}
 
 // Shape is a bounded power curve sampled at each annual endpoint.
 export function shapedRampIncomes(start,end,years,shape=0){

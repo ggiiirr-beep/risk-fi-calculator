@@ -470,3 +470,11 @@ Verification: all 207 tests passed; static web build and Capacitor sync passed; 
 - Scenario copies include spending ramps with the selected scenario’s shared editor; path comparisons and guardrail paths use combined net periods. Profiles preserve the new settings automatically.
 - Verification: 212 tests pass, including new independent-ledger, differing-duration, declining/custom-spending, validation, serialization and solver checks. Static build, mobile sync, simulator build and signed device build pass; strict signature verification passes. Browser checks cover independent edits, custom-year persistence after reload, constant/ramp switching, scenario isolation and 390px layout. Native simulator verifies the new selector and fields.
 - Owner explicitly requested the update on both website and iOS app. Published release 22aca08 from main to frompaycheckstopurpose.com. GitHub Pages run 43806220260 succeeded; live app.js and ramp-fi.js match the tested release byte for byte. Live browser verified the spending selector, editor and error-free results. iPhone updated in place and installed version 1.0 (9) verified, without launching the physical app or resetting profiles. Unrelated local episodes.json edits are excluded.
+
+### Build 10 — retirement transition and result order (2026-11-27)
+
+- Ramp Fi can stop work income at FI (default), at a chosen age/year, or keep earning throughout the projection. Stopping switches spending to Annual withdrawals at FI; separately scheduled future income retains its dates.
+- The same transition applies to scenarios and saved profiles. Lifetime assets distinguish FI reached from work income stopping.
+- Calculator graphs now precede Your plan at a glance; supporting tables follow the overview.
+- Validation: 216 tests passed; website and signed device/simulator builds succeeded. Browser checks covered fixed-date persistence, keep earning, both chart milestones, and graph-before-overview ordering in all five calculators.
+- Device installation attempted but iPhone unavailable (CoreDevice 4016); build 10 remains ready for installation. Website release prepared from this commit.

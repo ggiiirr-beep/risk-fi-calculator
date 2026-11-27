@@ -50,3 +50,34 @@ test('amount solvers honor spending curve and preserve starting spending',async(
  assert.equal(s.spendingRamp.endIncome,60000);
  const income=solveRamp(plan,{...s,mode:'income'});assert.deepEqual(income.settings.spendingRamp,s.spendingRamp);assert.ok(income.projection.rows.at(-1).total>=900000-.1);
 });
+
+test('chosen retirement date stops income and switches to FI withdrawals',async()=>{
+ const {rampRetirementAt}=await import('./ramp-fi.js');
+ const plan={...p,target:2000000,fiRate:.04};
+ const s={...rampDefaults,startIncome:100000,endIncome:100000,spending:40000,years:2,retirementMode:'date',retirementYears:2};
+ const q=projectRamp(plan,s,{maxYears:4,stopAtGoal:false});
+ close(q.rows.at(-1).total,960000); // +60k twice, then -80k twice
+ close(q.rows[2].contributions,60000);close(q.rows[3].contributions,0);close(q.rows[3].withdrawals,80000);
+ assert.equal(rampRetirementAt(s,1),2);assert.equal(q.reached,null);
+ assert.throws(()=>projectRamp(plan,{...s,retirementYears:-1}));
+ assert.throws(()=>projectRamp(plan,{...s,retirementYears:1.5}));
+});
+test('continuing to earn ignores FI retirement date; legacy plans keep existing behavior',async()=>{
+ const plan={...p,target:1100000,fiRate:.04},s={...rampDefaults,startIncome:100000,endIncome:100000,spending:40000,years:2};
+ const legacy=projectRamp(plan,s,{maxYears:4,stopAtGoal:false,retirementAt:2});
+ close(legacy.rows.at(-1).total,1032000);
+ close(projectRamp(plan,{...s,retirementMode:'never'},{maxYears:4,stopAtGoal:false,retirementAt:2}).rows.at(-1).total,1240000);
+ close(projectRamp(plan,{...s,retirementMode:'date',retirementYears:3},{maxYears:4,stopAtGoal:false,retirementAt:2}).rows.at(-1).total,1136000);
+});
+test('retiring now retains separately scheduled income and preserves the FI target',()=>{
+ const plan={...p,target:2000000,fiRate:.04,futureChanges:[{kind:'income',amount:20000,start:0,end:null,adjust:true}]};
+ const s={...rampDefaults,retirementMode:'date',retirementYears:0};
+ const q=projectRamp(plan,s,{maxYears:2,stopAtGoal:false});close(q.rows.at(-1).total,880000);assert.equal(q.target,2000000);
+});
+test('calculator and lifetime comparison apply the same chosen retirement policy',async()=>{
+ const {comparisonProjection}=await import('./projection-policy.js');
+ for(const retirementMode of ['fi','date','never']){
+ const settings={...rampDefaults,startIncome:100000,endIncome:100000,retirementMode,retirementYears:3};
+ assert.deepEqual(comparisonProjection('ramp',p,settings,[],5,'life',2),projectRamp(p,settings,{maxYears:5,stopAtGoal:false,retirementAt:2}));
+ }
+});
