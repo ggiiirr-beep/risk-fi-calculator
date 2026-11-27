@@ -486,8 +486,8 @@ function rampIncomePreview(settings=ramp,scope='ramp'){
 function rampIncomeEditor(settings=ramp,scope='ramp'){const label=scope.includes('-spending')?'spending':'income';return `<section class="ramp-income-editor"><h3>Your ${label} by year</h3><div class="ramp-shape-control"><label for="${scope}-shape">Ramp shape <output id="${scope}-shape-label">${rampShapeLabel(settings)}</output></label><input id="${scope}-shape" type="range" min="-1" max="1" step="0.05" value="${settings.shape||0}" aria-label="Ramp shape" aria-valuetext="${rampShapeLabel(settings)}" aria-describedby="${scope}-shape-note"><div class="ramp-shape-labels"><span>Faster start</span><span>Steady</span><span>Slower start</span></div><small id="${scope}-shape-note">Changing shape replaces individual year edits.</small></div><div class="ramp-income-scroll"><div class="ramp-income-track" style="--year-count:${settings.incomes.length};min-width:${settings.incomes.length*110}px"><div class="ramp-income-preview" id="${scope}-income-preview"></div><div class="ramp-income-rows">${settings.incomes.map((v,i)=>`<div class="ramp-income-row"><label for="${scope}-slider-${i}">${i===0?'Start':'Year '+i}</label><input id="${scope}-slider-${i}" type="range" aria-orientation="vertical" min="0" max="${rampIncomeLimit(settings)}" step="1" value="${v}" aria-label="${i===0?'Starting':'Year '+i} annual ${label} slider" aria-valuetext="${money(v)} per year">${field(scope+'-income-'+i,i===0?'Starting '+label:'Year '+i+' '+label,v,{prefix:'$',min:0})}</div>`).join('')}</div></div></div></section>`;}
 
 function bindRampIncomeEditor(settings,scope,onChange,onResults){
- let incomeTimer;const refreshIncome=()=>{settings.custom=true;settings.yearEdits=true;$('#'+scope+'-shape-label').textContent=rampShapeLabel(settings);onChange();rampIncomePreview(settings,scope);clearTimeout(incomeTimer);incomeTimer=setTimeout(onResults,120);};
- settings.incomes.forEach((v,i)=>{const el=$('#'+scope+'-income-'+i),slider=$('#'+scope+'-slider-'+i);if(!el||!slider)return;slider.oninput=()=>{settings.incomes[i]=Number(slider.value);el.value=formatAmount(settings.incomes[i]);slider.setAttribute('aria-valuetext',money(settings.incomes[i])+' per year');refreshIncome();};el.onchange=()=>{settings.incomes[i]=readNumber(el.value);$$('[id^="'+scope+'-slider-"]').forEach(range=>range.max=rampIncomeLimit(settings));slider.value=settings.incomes[i]??0;slider.setAttribute('aria-valuetext',money(settings.incomes[i])+' per year');refreshIncome();};});rampIncomePreview(settings,scope);
+ let incomeTimer;const refreshIncome=()=>{settings.startIncome=settings.incomes[0];settings.endIncome=settings.incomes.at(-1);const spending=scope.endsWith('-spending'),base=spending?scope.slice(0,-9):scope;for(const key of ['startIncome','endIncome']){const id=spending?base+'-'+(key==='startIncome'?'spendingStart':'spendingEnd'):base.startsWith('scenario')?'uc-'+base.slice(8)+'-settings.'+key:base+'-'+key;const field=document.getElementById(id);if(field&&!field.disabled)field.value=formatAmount(settings[key]);}settings.custom=true;settings.yearEdits=true;$('#'+scope+'-shape-label').textContent=rampShapeLabel(settings);onChange();rampIncomePreview(settings,scope);clearTimeout(incomeTimer);incomeTimer=setTimeout(onResults,120);};
+ settings.incomes.forEach((v,i)=>{const el=$('#'+scope+'-income-'+i),slider=$('#'+scope+'-slider-'+i);if(!el||!slider)return;slider.oninput=()=>{settings.incomes[i]=Number(slider.value);el.value=formatAmount(settings.incomes[i]);slider.setAttribute('aria-valuetext',money(settings.incomes[i])+' per year');refreshIncome();};el.oninput=()=>{const value=readNumber(el.value);if(value===null||!Number.isFinite(value)||value<0)return;settings.incomes[i]=value;$$('[id^="'+scope+'-slider-"]').forEach(range=>range.max=rampIncomeLimit(settings));slider.value=settings.incomes[i]??0;slider.setAttribute('aria-valuetext',money(settings.incomes[i])+' per year');refreshIncome();};});rampIncomePreview(settings,scope);
  const shape=$('#'+scope+'-shape');
  shape.oninput=()=>{if(!steadyRamp(settings,Number(shape.value)))return;onChange();
  settings.incomes.forEach((v,i)=>{const slider=$('#'+scope+'-slider-'+i),amount=$('#'+scope+'-income-'+i);slider.max=rampIncomeLimit(settings);slider.value=v;slider.setAttribute('aria-valuetext',money(v)+' per year');amount.value=formatAmount(v);});
@@ -502,6 +502,17 @@ function bindRampIncomeEditor(settings,scope,onChange,onResults){
   preview.onpointerup=preview.onpointercancel=e=>{if(!drag)return;drag=null;if(preview.hasPointerCapture(e.pointerId))preview.releasePointerCapture(e.pointerId);};
   preview.onkeydown=e=>{const dot=e.target.closest('[data-income-point]');if(!dot||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const index=Number(dot.dataset.incomePoint),value=settings.incomes[index];setPoint(index,e.key==='Home'?0:e.key==='End'?rampIncomeLimit(settings):value+(['ArrowUp','ArrowRight'].includes(e.key)?500:-500));preview.querySelector('[data-income-point="'+index+'"]').focus();};
  }
+}
+
+function bindRampEndpoint(input,settings,key,scope,onChange,onResults){
+ if(!input||input.disabled)return;
+ let timer;
+ input.onchange=null;input.onblur=null;
+ input.oninput=()=>{const value=readNumber(input.value);if(value===null||!Number.isFinite(value)||value<0){input.setCustomValidity('Enter a nonnegative amount.');return;}
+ input.setCustomValidity('');settings[key]=value;if(!steadyRamp(settings))return;onChange();
+ const editor=$('#'+scope+'-income-preview')?.closest('.ramp-income-editor');
+ if(editor){editor.outerHTML=rampIncomeEditor(settings,scope);bindRampIncomeEditor(settings,scope,onChange,onResults);}
+ clearTimeout(timer);timer=setTimeout(onResults,120);};
 }
 
 function bindRampYears(input,settings,scope,onChange,onResults){
@@ -534,6 +545,7 @@ function bindSpendingControls(settings,scope,mode,onChange,render,onResults){
  if(!settings.spendingRamp?.enabled){$('#'+scope+'-spending').onchange=e=>{settings.spending=readNumber(e.target.value);changed();};return;}
  const c=settings.spendingRamp,editorScope=scope+'-spending';spendingEditorPlans.set(editorScope,settings);
  for(const [name,key] of [['spendingStart','startIncome'],['spendingEnd','endIncome'],['spendingYears','years']])$('#'+scope+'-'+name).onchange=e=>{c[key]=readNumber(e.target.value);steadyRamp(c);changed();};
+ for(const [name,key] of [['spendingStart','startIncome'],['spendingEnd','endIncome']])bindRampEndpoint($('#'+scope+'-'+name),c,key,editorScope,onChange,()=>{rampIncomePreview(settings,scope);onResults();});
  if(mode!=='spending'&&$('#'+editorScope+'-income-preview')){
   bindRampIncomeEditor(c,editorScope,onChange,()=>{rampIncomePreview(settings,scope);onResults();});
   $('#'+scope+'-spending-reset').onclick=()=>{steadyRamp(c,0);changed();};
@@ -559,6 +571,7 @@ function renderRamp(){
  $('#ramp-mode').onchange=e=>{ramp.mode=e.target.value;persist();renderRamp();};
  if($('#ramp-deadline'))$('#ramp-deadline').onchange=e=>{ramp.deadline=readNumber(e.target.value)-(p.timeEntry==='age'?p.age:0);persist();rampResults(p);};
  for(const key of ['startIncome','endIncome','years','cashStrategy']){const el=$('#ramp-'+key);el.onchange=()=>{ramp[key]=key==='cashStrategy'?el.value:readNumber(el.value);if(['years','startIncome','endIncome'].includes(key))steadyRamp(ramp);persist();renderRamp();};}
+ for(const key of ['startIncome','endIncome'])bindRampEndpoint($('#ramp-'+key),ramp,key,'ramp',persist,()=>{if(ramp.spendingRamp?.enabled)rampIncomePreview(ramp.spendingRamp,'ramp-spending');rampResults(p);});
  bindRampYears($('#ramp-years'),ramp,'ramp',persist,()=>rampResults(p));
  if($('#ramp-steady-reset'))$('#ramp-steady-reset').onclick=()=>{steadyRamp(ramp,0);persist();renderRamp();};
  bindRampTransition(ramp,'ramp',p,()=>{persist();renderRamp();});
@@ -612,7 +625,7 @@ function renderUniversalComparison(){
  if(d.question!=='income')bindRampIncomeEditor(t,'scenario'+i,()=>{},()=>{if(t.spendingRamp?.enabled)rampIncomePreview(t.spendingRamp,'scenario'+i+'-spending');universalResults();});
  $$('[data-edit-scenario]').forEach(b=>b.onclick=()=>{d.active=+b.dataset.editScenario;renderUniversalComparison();});
  if($('#scenario-steady-reset'))$('#scenario-steady-reset').onclick=()=>{steadyRamp(t,0);renderUniversalComparison();};
- d.scenarios.slice(0,d.count).forEach((c,i)=>{const t=c.settings;for(const key of ['startIncome','endIncome','years']){const el=document.getElementById('uc-'+i+'-settings.'+key);el.oninput=null;el.onchange=()=>{const value=readNumber(el.value);if(value!==null&&value>=0&&(key!=='years'||(Number.isInteger(value)&&value>=1&&value<=50))){el.setCustomValidity('');t[key]=value;steadyRamp(t);universalResults();}};el.onblur=()=>{if(el.disabled)return;const value=readNumber(el.value);if(value===null||value<0||(key==='years'&&(!Number.isInteger(value)||value<1||value>50))){el.setCustomValidity('Enter a valid '+(key==='years'?'duration from 1 to 50 whole years.':'nonnegative amount.'));el.reportValidity();return;}t[key]=value;steadyRamp(t);renderUniversalComparison();};}bindRampYears(document.getElementById('uc-'+i+'-settings.years'),t,'scenario'+i,()=>{},universalResults);});
+ d.scenarios.slice(0,d.count).forEach((c,i)=>{const t=c.settings;for(const key of ['startIncome','endIncome','years']){const el=document.getElementById('uc-'+i+'-settings.'+key);el.oninput=null;el.onchange=()=>{const value=readNumber(el.value);if(value!==null&&value>=0&&(key!=='years'||(Number.isInteger(value)&&value>=1&&value<=50))){el.setCustomValidity('');t[key]=value;steadyRamp(t);universalResults();}};el.onblur=()=>{if(el.disabled)return;const value=readNumber(el.value);if(value===null||value<0||(key==='years'&&(!Number.isInteger(value)||value<1||value>50))){el.setCustomValidity('Enter a valid '+(key==='years'?'duration from 1 to 50 whole years.':'nonnegative amount.'));el.reportValidity();return;}t[key]=value;steadyRamp(t);renderUniversalComparison();};}for(const key of ['startIncome','endIncome'])bindRampEndpoint(document.getElementById('uc-'+i+'-settings.'+key),t,key,'scenario'+i,()=>{},universalResults);bindRampYears(document.getElementById('uc-'+i+'-settings.years'),t,'scenario'+i,()=>{},universalResults);});
  }
  bindProjectionView('comparison');
  $$('[data-dollars]').forEach(b=>b.onclick=()=>{nominal=b.dataset.dollars==='nominal';persist();renderUniversalComparison();});universalResults();

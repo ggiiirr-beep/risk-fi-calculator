@@ -485,3 +485,9 @@ Verification: all 207 tests passed; static web build and Capacitor sync passed; 
 - New Gap Fi plans start with one withdrawal period until FI. Additional periods remain optional; existing saved periods are preserved. Browser verification removed a three-period test plan down to one and reloaded it successfully.
 - Validation: full suite passed 217 tests after Coast changes; all 18 focused planning/scenario tests passed after adding the single-period default regression. Local browser checks confirmed the Coast surplus, FI milestone, and Gap layout. Build 11 includes build 10 retirement controls and graph ordering.
 - Physical iPhone remains unavailable for installation; signed update is prepared locally.
+
+### Build 12 — recognize ramp amount edits while typing (2026-11-27)
+
+- Ramp income/spending endpoint fields now save on input and recalculate after a short debounce without replacing the focused field. Previously the main ending amount waited for a change/blur event.
+- Individual year edits now synchronize the start/end settings and their matching main fields, so later shape edits cannot restore a stale endpoint. This applies to sliders and chart points as well as typed yearly values, including scenario editors.
+- Validation: all 25 focused number-input, ramp and scenario tests passed. Browser reproduction confirmed the stale main endpoint before the fix; after the fix, changing the main amount updates the final year immediately, results update while focus remains in the field, and the value survives reload.
