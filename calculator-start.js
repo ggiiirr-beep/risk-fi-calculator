@@ -9,7 +9,7 @@ export async function startCalculator(io,{native=false}={}) {
       if(retry)retry.hidden=state!=='error';
     });
     configureStorage(profiles);
-    await import('./app.js?v=20261103-profiles');
+    await import('./app.js?v=20261127-ramp-input');
     mountProfiles(profiles,{native});
     await import('./tool-icons.js?v=20261102-unlisted');
     document.documentElement.dataset.appReady='true';
