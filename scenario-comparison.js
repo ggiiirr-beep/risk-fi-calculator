@@ -32,7 +32,6 @@ export function runScenario(source,question,scenario,horizon=30,mode='rules'){
    const q=coastProjection(p,{...settings,years:100,coastAt:settings.coastAt||0});if(q.reached===null||q.shortfall!==null&&q.shortfall<=q.reached)throw Error('FI is not reached before a funding shortfall within 100 years.');value=q.reached;kind='time';projection=coastProjection(p,{...settings,years:horizon,coastAt:settings.coastAt||0});
   }else{
    const s=solveCoast(p,{...settings,mode:question});value=s.value;kind=question==='amount'?'money':'time';
-   if(question==='amount')p.portfolio=value;
    retirementAt=question==='retirement'?value:settings.years;settings={...settings,contribution:question==='time'?settings.contribution:0,coastAt:question==='time'?value:0};projection=coastProjection(p,{...settings,years:horizon});
   }
  }

@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {defaults,project,solve} from './finance.js';
-import {projectGap} from './gap-fi.js';import {contributionNeeded} from './traditional-fi.js';
+import {projectGap,gapDefaults} from './gap-fi.js';import {contributionNeeded} from './traditional-fi.js';
 import {solveCoast} from './coast-fi.js';import {assetRows,assetTotals} from './plan-assets.js';
 import {futureFlows} from './future-changes.js';
 import {guardrailDefaults,marketPaths,buildProbabilityModel,fixedSuccess,scheduledYear,runRetirement,defaultStrategies} from './guardrails.js';
@@ -56,4 +56,10 @@ test('sampled forward probabilities match independent outer ledgers with fixed-d
 test('scheduled income can support a planned amount above existing assets',()=>{
  const a={...guardrailDefaults,years:3,goal:'retirement',endingBalance:1000,model:'parametric',stockMean:0,stockVol:0,cashReturn:0,inflation:0,reserveYears:0,innerCount:512,futureChanges:[{kind:'income',amount:50000,start:0,adjust:true}]};
  const model=buildProbabilityModel(a),fit=model.spendingFor(10000,0,3,.8);near(fit.spending,53000);assert.equal(model.probability(10000,0,fit.spending,3),1);
+});
+
+test('Gap Fi starts with one independent period and projects it without extra phases',()=>{
+ const periods=gapDefaults();assert.deepEqual(periods,[{action:'withdraw',amount:60000,years:null}]);
+ const q=projectGap({...p,portfolio:1000000,cash:0,fiWithdrawals:80000},periods,{maxYears:1,stopAtGoal:false});near(q.rows.at(-1).total,940000);
+ periods[0].amount=1;assert.equal(gapDefaults()[0].amount,60000);
 });

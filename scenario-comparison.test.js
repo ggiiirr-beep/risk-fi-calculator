@@ -30,3 +30,15 @@ test('Ramp comparison varies income growth and keeps calculator settings isolate
  assert.equal(expected.error,undefined);assert.ok(expected.value<slower.value);assert.ok(slower.value<stalled.value);assert.deepEqual(s,before);assert.equal(comparisonRows([expected,slower],30).length,31);
  assert.ok(runScenario('ramp','time',{...s,settings:{...s.settings,years:null}},30).error);
 });
+
+test('Coast minimum leaves actual assets in projections above and below the threshold',()=>{
+ for(const portfolio of [50000,300000]){
+  const p={...plan,portfolio,nominal:.05},input={plan:p,settings:{years:10,contribution:0}},before=structuredClone(input);
+  const r=runScenario('coast','amount',input,10);
+  assert.equal(r.error,undefined);assert.equal(r.plan.portfolio,portfolio);
+  assert.equal(r.projection.rows[0].investment,portfolio);
+  assert.ok(Math.abs(r.projection.rows.at(-1).investment-portfolio*1.05**10)<.01);
+  assert.ok(Math.abs(r.value-200000/1.05**10)<.02);
+  assert.deepEqual(input,before);
+ }
+});

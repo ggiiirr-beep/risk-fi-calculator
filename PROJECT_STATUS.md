@@ -478,3 +478,10 @@ Verification: all 207 tests passed; static web build and Capacitor sync passed; 
 - Calculator graphs now precede Your plan at a glance; supporting tables follow the overview.
 - Validation: 216 tests passed; website and signed device/simulator builds succeeded. Browser checks covered fixed-date persistence, keep earning, both chart milestones, and graph-before-overview ordering in all five calculators.
 - Device installation attempted but iPhone unavailable (CoreDevice 4016); build 10 remains ready for installation. Website release prepared from this commit.
+
+### Build 11 — retain Coast assets and simplify Gap defaults (2026-11-27)
+
+- Coast Fi investment-amount results keep the calculated minimum in the headline and use actual investments/cash in graphs, plan summaries, and scenario comparisons. Surplus or missing investments are stated explicitly. The FI milestone uses the actual balance's first arrival.
+- New Gap Fi plans start with one withdrawal period until FI. Additional periods remain optional; existing saved periods are preserved. Browser verification removed a three-period test plan down to one and reloaded it successfully.
+- Validation: full suite passed 217 tests after Coast changes; all 18 focused planning/scenario tests passed after adding the single-period default regression. Local browser checks confirmed the Coast surplus, FI milestone, and Gap layout. Build 11 includes build 10 retirement controls and graph ordering.
+- Physical iPhone remains unavailable for installation; signed update is prepared locally.
