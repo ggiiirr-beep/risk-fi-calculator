@@ -491,3 +491,8 @@ Verification: all 207 tests passed; static web build and Capacitor sync passed; 
 - Ramp income/spending endpoint fields now save on input and recalculate after a short debounce without replacing the focused field. Previously the main ending amount waited for a change/blur event.
 - Individual year edits now synchronize the start/end settings and their matching main fields, so later shape edits cannot restore a stale endpoint. This applies to sliders and chart points as well as typed yearly values, including scenario editors.
 - Validation: all 25 focused number-input, ramp and scenario tests passed. Browser reproduction confirmed the stale main endpoint before the fix; after the fix, changing the main amount updates the final year immediately, results update while focus remains in the field, and the value survives reload.
+
+### Website loader refresh — 2026-11-27
+
+- Owner screenshot showed $80,000 in the endpoint field with a stale $80 yearly ramp; owner confirmed refreshing resolves it. The exact earlier event sequence was not reproduced. Current live typing and refreshed local UI both produce $0/$16,000/$32,000/$48,000/$64,000/$80,000 correctly.
+- Updated versioned calculator entry/start/app URLs across generated routes so page loads fetch the corrected release instead of reusing old loader URLs. No further projection or input-handler changes; native build remains 12.
